@@ -1,10 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 
 namespace MoldeMVC_Core.Models;
-
+   
 public partial class Proveedor
 {
+    [Key]
     public int CodigoProveedor { get; set; }
 
     public string NombreProveedor { get; set; } = null!;

@@ -1,0 +1,64 @@
+@model IEnumerable<MoldeMVC_Core.Models.Pedido>
+
+@{
+    ViewData["Title"] = "Index";
+}
+
+<h1>Index</h1>
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger rounded-3">@TempData["Error"]</div>
+}
+@if (TempData["Exito"] != null)
+{
+    <div class="alert alert-success rounded-3">@TempData["Exito"]</div>
+}
+
+<p>
+    <a asp-action="Create">Create New</a>
+    <a asp-controller="PedidosItems" asp-action="Index" class="btn btn-outline-primary btn-sm">
+    <i class="bi bi-list-check"></i> Items de los pedidos
+</a>
+</p>
+<table class="table">
+    <thead>
+        <tr>
+            <th>
+                @Html.DisplayNameFor(model => model.ClienteId)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.FechaPedido)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Cliente)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.PedidosItems)
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+@foreach (var item in Model) {
+        <tr>
+            <td>
+                @Html.DisplayFor(model => item.ClienteId)
+            </td>
+            <td>
+                @Html.DisplayFor(model => item.FechaPedido)
+            </td>
+            <td>
+                @Html.DisplayFor(model => item.Cliente)
+            </td>
+            <td>
+                @Html.DisplayFor(model => item.PedidosItems)
+            </td>
+            <td>
+                <a asp-action="Edit" asp-route-id="@item.PedidoId">Edit</a> |
+                <a asp-action="Details" asp-route-id="@item.PedidoId">Details</a> |
+                <a asp-action="Delete" asp-route-id="@item.PedidoId">Delete</a>
+            </td>
+        </tr>
+}
+    </tbody>
+</table>
