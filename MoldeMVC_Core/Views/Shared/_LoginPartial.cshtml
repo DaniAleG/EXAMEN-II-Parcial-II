@@ -5,20 +5,33 @@
 <ul class="navbar-nav">
 @if (SignInManager.IsSignedIn(User))
 {
+    @* ******************** PARTE DERECHA DEL NAVBAR (A.5): Hola UserName !!! ******************** *@
+    <li class="nav-item">
+        <span class="nav-link text-dark fw-bold">Hola @User.Identity?.Name !!!</span>
+    </li>
+    @* ******************************************************************************************* *@
+
+    @* ******************** Se reemplaza "Hello" por el saludo de arriba ********************
     <li class="nav-item">
         <a  class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">Hello @User.Identity?.Name!</a>
     </li>
+    ************************************************************************************** *@
+
     <li class="nav-item">
         <form  class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
-            <button  type="submit" class="nav-link btn btn-link text-dark">Logout</button>
+            @* ******************** Link Cerrar Sesión ******************** *@
+            <button  type="submit" class="nav-link btn btn-link text-danger">Cerrar Sesión</button>
+            @* ************************************************************ *@
         </form>
     </li>
 }
 else
 {
+    @* ******************** Registro público desactivado ********************
     <li class="nav-item">
         <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Register">Register</a>
     </li>
+    ********************************************************************** *@
     <li class="nav-item">
         <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Login">Login</a>
     </li>
