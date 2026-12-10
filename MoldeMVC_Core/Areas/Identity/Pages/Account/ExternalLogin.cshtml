@@ -23,6 +23,15 @@
                 <label asp-for="Input.Email" class="form-label"></label>
                 <span asp-validation-for="Input.Email" class="text-danger"></span>
             </div>
+            @* ******************** Lista desplegable de roles (se llena desde AspNetRoles) ******************** *@
+            <div class="form-floating mb-3">
+                <select asp-for="Input.Rol" class="form-select" asp-items="Model.ListaRoles">
+                    <option value="">-- Seleccione el rol --</option>
+                </select>
+                <label asp-for="Input.Rol">Rol</label>
+                <span asp-validation-for="Input.Rol" class="text-danger"></span>
+            </div>
+            @* ************************************************************************************************* *@
             <button type="submit" class="w-100 btn btn-lg btn-primary">Register</button>
         </form>
     </div>
