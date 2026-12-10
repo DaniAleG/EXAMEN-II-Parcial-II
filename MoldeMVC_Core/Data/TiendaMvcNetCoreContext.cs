@@ -1,8 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
+using MoldeMVC_Core.Models;
 
-namespace MoldeMVC_Core.Models;
+namespace MoldeMVC_Core.Data;
 
 public partial class TiendaMvcNetCoreContext : DbContext
 {
