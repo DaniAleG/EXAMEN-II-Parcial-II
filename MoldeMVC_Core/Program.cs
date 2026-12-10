@@ -1,58 +1,70 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MoldeMVC_Core.Data;
+using MoldeMVC_Core.Utilitarios.Roles;
+using MoldeMVC_Core.Utilitarios.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
+//******************** UNA SOLA BASE: TiendaMVC_NetCore (Identity + Tienda) ********************
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+
+// Contexto de Identity (tablas AspNet...)
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
-builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-//builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = true)
-    //.AddEntityFrameworkStores<ApplicationDbContext>();
+// Contexto de la Tienda (Clientes, Pedidos, PedidosItems, Productos, Proveedor) con la MISMA cadena
+builder.Services.AddDbContext<TiendaMvcNetCoreContext>(options =>
+    options.UseSqlServer(connectionString));
+//**********************************************************************************************
+
+builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 builder.Services.AddControllersWithViews();
 
 //******************** Configurar la autenticación *********************************
 builder.Services.AddDefaultIdentity<IdentityUser>(options =>
 {
-    // Desactivar los requisitos de la contraseña
-    options.Password.RequireDigit = false; // No requiere dígitos
-    options.Password.RequireLowercase = false; // No requiere minúsculas
-    options.Password.RequireUppercase = false; // No requiere mayúsculas
-    options.Password.RequireNonAlphanumeric = false; // No requiere caracteres especiales
-    options.Password.RequiredLength = 3; // Longitud mínima de 3 caracteres
+    // Desactivar los requisitos de la contraseña (la clave de todos es 123)
+    options.Password.RequireDigit = false;
+    options.Password.RequireLowercase = false;
+    options.Password.RequireUppercase = false;
+    options.Password.RequireNonAlphanumeric = false;
+    options.Password.RequiredLength = 3;
 
     // No requerimos la confirmación de cuenta para iniciar sesión
     options.SignIn.RequireConfirmedAccount = false;
 
-    // Configuramos la validación de correo
     options.User.RequireUniqueEmail = false;
-}).AddEntityFrameworkStores<ApplicationDbContext>();
+})
+    //*****************
+    //Para manejar los roles
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<ApplicationDbContext>();
 //*******************************************************************************
+
+builder.Services.AddScoped<ServicioPermisos>();
+
+// Los cambios de roles/permisos se aplican en la siguiente petición
+builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.Zero);
 
 var app = builder.Build();
 
-//************** Aplicar Migraciones Automáticamente **********************
+//******************** Crear roles, usuarios y permisos al iniciar ********************
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
+    var logger = services.GetRequiredService<ILogger<Program>>();
     try
     {
-        var context = services.GetRequiredService<ApplicationDbContext>();
-        context.Database.Migrate(); // Aplica las migraciones pendientes
+        await RolesUsuarios.InitializeRoles(services);
     }
     catch (Exception ex)
     {
-        // Registra errores en el log en caso de que falle
-        var logger = services.GetRequiredService<ILogger<Program>>();
-        logger.LogError(ex, "An error occurred while migrating the database.");
+        logger.LogError(ex, "Error al inicializar los roles y usuarios.");
     }
 }
-//***********************************************************************
-
-
+//*************************************************************************************
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -62,13 +74,13 @@ if (app.Environment.IsDevelopment())
 else
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
 app.UseHttpsRedirection();
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
