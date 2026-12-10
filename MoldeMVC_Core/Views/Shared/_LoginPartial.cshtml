@@ -1,15 +1,15 @@
-﻿@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Identity
 @inject SignInManager<IdentityUser> SignInManager
 @inject UserManager<IdentityUser> UserManager
 
 <ul class="navbar-nav">
 @if (SignInManager.IsSignedIn(User))
 {
-    @* ******************** PARTE DERECHA DEL NAVBAR (A.5): Hola UserName !!! ******************** *@
+    @* ******************** PARTE DERECHA DEL NAVBAR: Hola UserName !!! ******************** *@
     <li class="nav-item">
-        <span class="nav-link text-dark fw-bold">Hola @User.Identity?.Name !!!</span>
+        <span class="nav-link text-dark">Hola @User.Identity?.Name !!!</span>
     </li>
-    @* ******************************************************************************************* *@
+    @* ************************************************************************************* *@
 
     @* ******************** Se reemplaza "Hello" por el saludo de arriba ********************
     <li class="nav-item">
@@ -20,7 +20,7 @@
     <li class="nav-item">
         <form  class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
             @* ******************** Link Cerrar Sesión ******************** *@
-            <button  type="submit" class="nav-link btn btn-link text-danger">Cerrar Sesión</button>
+            <button  type="submit" class="nav-link btn btn-link text-dark">Cerrar Sesión</button>
             @* ************************************************************ *@
         </form>
     </li>

@@ -5,18 +5,25 @@
 }
 
 <h1>Index</h1>
+
 @if (TempData["Error"] != null)
 {
-    <div class="alert alert-danger rounded-3">@TempData["Error"]</div>
+    <div class="alert alert-danger">@TempData["Error"]</div>
 }
 @if (TempData["Exito"] != null)
 {
-    <div class="alert alert-success rounded-3">@TempData["Exito"]</div>
+    <div class="alert alert-success">@TempData["Exito"]</div>
 }
 
-<p>
-    <a asp-action="Create">Create New</a>
-</p>
+@* ******************** Solo el admin puede crear ******************** *@
+@if (User.IsInRole("Administrador"))
+{
+    <p>
+        <a asp-action="Create">Create New</a>
+    </p>
+}
+@* ****************************************************************** *@
+
 <table class="table">
     <thead>
         <tr>
@@ -32,9 +39,6 @@
             <th>
                 @Html.DisplayNameFor(model => model.Email)
             </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Productos)
-            </th>
             <th></th>
         </tr>
     </thead>
@@ -42,24 +46,29 @@
 @foreach (var item in Model) {
         <tr>
             <td>
-                @Html.DisplayFor(model => item.NombreProveedor)
+                @Html.DisplayFor(modelItem => item.NombreProveedor)
             </td>
             <td>
-                @Html.DisplayFor(model => item.Ciudad)
+                @Html.DisplayFor(modelItem => item.Ciudad)
             </td>
             <td>
-                @Html.DisplayFor(model => item.Estado)
+                @Html.DisplayFor(modelItem => item.Estado)
             </td>
             <td>
-                @Html.DisplayFor(model => item.Email)
+                @Html.DisplayFor(modelItem => item.Email)
             </td>
             <td>
-                @Html.DisplayFor(model => item.Productos)
-            </td>
-            <td>
-                <a asp-action="Edit" asp-route-id="@item.CodigoProveedor">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.CodigoProveedor">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.CodigoProveedor">Delete</a>
+                @* ******************** Edit y Delete solo para el admin ******************** *@
+                @if (User.IsInRole("Administrador"))
+                {
+                    <a asp-action="Edit" asp-route-id="@item.CodigoProveedor">Edit</a> <text>|</text>
+                }
+                <a asp-action="Details" asp-route-id="@item.CodigoProveedor">Details</a>
+                @if (User.IsInRole("Administrador"))
+                {
+                    <text>|</text> <a asp-action="Delete" asp-route-id="@item.CodigoProveedor">Delete</a>
+                }
+                @* ************************************************************************** *@
             </td>
         </tr>
 }

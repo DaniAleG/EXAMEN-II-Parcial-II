@@ -1,4 +1,5 @@
-﻿namespace MoldeMVC_Core.Models
+//******************** Catálogo de módulos y acciones para los permisos ********************
+namespace MoldeMVC_Core.Models
 {
     // Catálogo de módulos (tablas) del sistema para los cuales se configuran permisos
     public static class ModulosSistema

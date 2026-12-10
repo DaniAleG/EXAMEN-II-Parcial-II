@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+//******************** Filtro de Autorización Personalizado por Permiso ********************
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using MoldeMVC_Core.Utilitarios.Services;
 
@@ -48,3 +49,4 @@ namespace MoldeMVC_Core.Utilitarios.Filters
         }
     }
 }
+//*****************************************************************************************

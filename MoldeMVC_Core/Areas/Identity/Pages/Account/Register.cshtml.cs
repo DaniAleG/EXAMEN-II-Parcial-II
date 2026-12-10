@@ -22,12 +22,16 @@ using Microsoft.Extensions.Logging;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 //**************************************************************************
+//******************** Para crear el registro en la tabla Clientes ******************
+using MoldeMVC_Core.Data;
+using MoldeMVC_Core.Models;
+//***********************************************************************************
 
 namespace MoldeMVC_Core.Areas.Identity.Pages.Account
 {
-    //******************** Solo el admin puede registrar nuevos usuarios ********************
-    [Authorize(Roles = "Administrador")]
-    //***************************************************************************************
+    //******************** Solo root (SuperAdmin) registra nuevos clientes o proveedores ********************
+    [Authorize(Roles = "SuperAdmin")]
+    //*******************************************************************************************************
     public class RegisterModel : PageModel
     {
         private readonly SignInManager<IdentityUser> _signInManager;
@@ -41,15 +45,20 @@ namespace MoldeMVC_Core.Areas.Identity.Pages.Account
         private readonly RoleManager<IdentityRole> _roleManager;
         //**************************************************************************************
 
+        //******************** Contexto de la Tienda para crear el Cliente ******************
+        private readonly TiendaMvcNetCoreContext _context;
+        //***********************************************************************************
+
         public RegisterModel(
             UserManager<IdentityUser> userManager,
             IUserStore<IdentityUser> userStore,
             SignInManager<IdentityUser> signInManager,
             ILogger<RegisterModel> logger,
             IEmailSender emailSender,
-            //******************** Se inyecta el RoleManager ******************
-            RoleManager<IdentityRole> roleManager)
-        //*****************************************************************
+            //******************** Se inyecta el RoleManager y el contexto de la Tienda ******************
+            RoleManager<IdentityRole> roleManager,
+            TiendaMvcNetCoreContext context)
+            //********************************************************************************************
         {
             _userManager = userManager;
             _userStore = userStore;
@@ -59,6 +68,7 @@ namespace MoldeMVC_Core.Areas.Identity.Pages.Account
             _emailSender = emailSender;
             //******************** Se asigna el RoleManager ******************
             _roleManager = roleManager;
+            _context = context;
             //****************************************************************
         }
 
@@ -148,9 +158,10 @@ namespace MoldeMVC_Core.Areas.Identity.Pages.Account
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
 
             //******************** Validación del rol ******************
-            // No se acepta SuperAdmin ni un rol que no exista en la base
+            // Solo existe UN SuperAdmin y UN Administrador (creados por código):
+            // no se aceptan esos roles ni un rol que no exista en la base
             if (!string.IsNullOrEmpty(Input.Rol) &&
-                (Input.Rol == "SuperAdmin" || !await _roleManager.RoleExistsAsync(Input.Rol)))
+                (Input.Rol == "SuperAdmin" || Input.Rol == "Administrador" || !await _roleManager.RoleExistsAsync(Input.Rol)))
             {
                 ModelState.AddModelError("Input.Rol", "Seleccione un rol válido.");
             }
@@ -175,6 +186,20 @@ namespace MoldeMVC_Core.Areas.Identity.Pages.Account
                         //******************** Se asigna el rol escogido en la lista desplegable ******************
                         await _userManager.AddToRoleAsync(user, Input.Rol);
                         //*****************************************************************************************
+
+                        //******************** Si es Cliente se crea su registro en la tabla Clientes ******************
+                        // El admin luego completa sus datos (cédula, dirección, etc.) en CLIENTES -> Edit
+                        if (Input.Rol == "Cliente")
+                        {
+                            var cliente = new Cliente
+                            {
+                                Nombre = Input.UserName,
+                                IdIdentity = user.Id
+                            };
+                            _context.Clientes.Add(cliente);
+                            await _context.SaveChangesAsync();
+                        }
+                        //**********************************************************************************************
 
                         var userId = await _userManager.GetUserIdAsync(user);
                         var code = await _userManager.GenerateEmailConfirmationTokenAsync(user);
@@ -223,12 +248,12 @@ namespace MoldeMVC_Core.Areas.Identity.Pages.Account
             return Page();
         }
 
-        //******************** Llena la lista con los roles de AspNetRoles (menos SuperAdmin) ******************
+        //******************** Llena la lista con los roles de AspNetRoles (menos SuperAdmin y Administrador) ******************
         // Como se lee de la base cada vez, un rol nuevo creado en "Ver Roles" aparece automáticamente
         private async Task CargarRoles(string seleccionado = null)
         {
             var roles = await _roleManager.Roles
-                .Where(r => r.Name != "SuperAdmin")
+                .Where(r => r.Name != "SuperAdmin" && r.Name != "Administrador")
                 .OrderBy(r => r.Name)
                 .Select(r => r.Name)
                 .ToListAsync();

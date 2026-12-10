@@ -1,0 +1,88 @@
+@model IEnumerable<Microsoft.AspNetCore.Identity.IdentityRole>
+
+@{
+    ViewData["Title"] = "Roles";
+    var esRoot = User.IsInRole("SuperAdmin");
+
+    //******************** Solo estos dos no se editan ni se eliminan ********************
+    var protegidos = new[] { "SuperAdmin", "Administrador" };
+    //************************************************************************************
+
+    //******************** Cantidad de usuarios por rol que manda el controlador ********************
+    var usuariosPorRol = ViewBag.UsuariosPorRol as Dictionary<string, int> ?? new Dictionary<string, int>();
+    //***********************************************************************************************
+}
+
+<h1>Roles</h1>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+@if (TempData["Exito"] != null)
+{
+    <div class="alert alert-success">@TempData["Exito"]</div>
+}
+
+@* C: CREATE (solo root) *@
+@if (esRoot)
+{
+    <p>
+        <a asp-action="Create">Create New</a>
+    </p>
+}
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Nombre</th>
+            <th>Usuarios</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+@foreach (var item in Model) {
+        //******************** Usuarios que tienen este rol ********************
+        var cantidad = usuariosPorRol.ContainsKey(item.Id) ? usuariosPorRol[item.Id] : 0;
+        //**********************************************************************
+        <tr>
+            <td>@item.Name</td>
+            <td>@cantidad</td>
+            <td>
+                @* R: READ *@
+                <a asp-action="Details" asp-route-id="@item.Id">Details</a>
+
+                @if (esRoot)
+                {
+                    @* Permisos ON/OFF *@
+                    <text> | </text><a asp-controller="Permisos" asp-action="Index" asp-route-rolId="@item.Id">Permisos</a>
+
+                    @if (!protegidos.Contains(item.Name))
+                    {
+                        @* U: UPDATE *@
+                        <text> | </text><a asp-action="Edit" asp-route-id="@item.Id">Edit</a>
+
+                        @* ******************** D: DELETE solo si el rol NO tiene usuarios ******************** *@
+                        @if (cantidad == 0)
+                        {
+                            <text> | </text>
+                            <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('¿Seguro de eliminar este rol?');">
+                                <button type="submit" class="btn btn-link p-0 align-baseline">Delete</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <text> | </text><span class="text-muted">En uso</span>
+                        }
+                        @* ************************************************************************************ *@
+                    }
+                    else
+                    {
+                        <text> | </text><span class="text-muted">Rol del sistema</span>
+                    }
+                }
+            </td>
+        </tr>
+}
+    </tbody>
+</table>

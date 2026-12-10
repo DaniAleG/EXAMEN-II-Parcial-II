@@ -2,17 +2,22 @@
 
 @{
     ViewData["Title"] = "Index";
+    //******************** Nombre de usuario de cada cliente ********************
+    var usuarios = ViewBag.Usuarios as Dictionary<string, string> ?? new Dictionary<string, string>();
+    //***************************************************************************
 }
 
 <h1>Index</h1>
+
 @if (TempData["Error"] != null)
 {
-    <div class="alert alert-danger rounded-3">@TempData["Error"]</div>
+    <div class="alert alert-danger">@TempData["Error"]</div>
 }
 @if (TempData["Exito"] != null)
 {
-    <div class="alert alert-success rounded-3">@TempData["Exito"]</div>
+    <div class="alert alert-success">@TempData["Exito"]</div>
 }
+
 <p>
     <a asp-action="Create">Create New</a>
 </p>
@@ -43,12 +48,11 @@
             <th>
                 @Html.DisplayNameFor(model => model.Foto)
             </th>
+            @* ******************** Usuario ligado (en vez de IdIdentity) ******************** *@
             <th>
-                @Html.DisplayNameFor(model => model.IdIdentity)
+                Usuario
             </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Pedidos)
-            </th>
+            @* ******************************************************************************* *@
             <th></th>
         </tr>
     </thead>
@@ -56,35 +60,34 @@
 @foreach (var item in Model) {
         <tr>
             <td>
-                @Html.DisplayFor(model => item.Nombre)
+                @Html.DisplayFor(modelItem => item.Nombre)
             </td>
             <td>
-                @Html.DisplayFor(model => item.Direccion)
+                @Html.DisplayFor(modelItem => item.Direccion)
             </td>
             <td>
-                @Html.DisplayFor(model => item.Ciudad)
+                @Html.DisplayFor(modelItem => item.Ciudad)
             </td>
             <td>
-                @Html.DisplayFor(model => item.Provincia)
+                @Html.DisplayFor(modelItem => item.Provincia)
             </td>
             <td>
-                @Html.DisplayFor(model => item.Telefono)
+                @Html.DisplayFor(modelItem => item.Telefono)
             </td>
             <td>
-                @Html.DisplayFor(model => item.Cedula)
+                @Html.DisplayFor(modelItem => item.Cedula)
             </td>
             <td>
-                @Html.DisplayFor(model => item.Pais)
+                @Html.DisplayFor(modelItem => item.Pais)
             </td>
             <td>
-                @Html.DisplayFor(model => item.Foto)
+                @Html.DisplayFor(modelItem => item.Foto)
             </td>
+            @* ******************** Usuario ligado ******************** *@
             <td>
-                @Html.DisplayFor(model => item.IdIdentity)
+                @(item.IdIdentity != null && usuarios.ContainsKey(item.IdIdentity) ? usuarios[item.IdIdentity] : "")
             </td>
-            <td>
-                @Html.DisplayFor(model => item.Pedidos)
-            </td>
+            @* ******************************************************** *@
             <td>
                 <a asp-action="Edit" asp-route-id="@item.ClienteId">Edit</a> |
                 <a asp-action="Details" asp-route-id="@item.ClienteId">Details</a> |

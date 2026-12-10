@@ -1,0 +1,60 @@
+@model Microsoft.AspNetCore.Identity.IdentityRole
+
+@{
+    ViewData["Title"] = "Permisos";
+    var modulos = (List<string>)ViewBag.Modulos;
+    var activos = (List<string>)ViewBag.PermisosActivos;
+}
+
+<h1>Permisos</h1>
+
+<h4>Rol: @Model.Name</h4>
+<hr />
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<form asp-action="Guardar" method="post">
+    <input type="hidden" name="rolId" value="@Model.Id" />
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Módulo</th>
+                <th>Ver</th>
+                <th>Crear</th>
+                <th>Actualizar</th>
+                <th>Eliminar</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var modulo in modulos)
+            {
+                <tr>
+                    <td>@MoldeMVC_Core.Models.ModulosSistema.ObtenerNombreMostrar(modulo)</td>
+                    @foreach (var accion in new[] { "Ver", "Crear", "Actualizar", "Eliminar" })
+                    {
+                        var clave = $"{modulo}.{accion}";
+                        <td>
+                            @* ******************** Switch ON/OFF del permiso ******************** *@
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="permisos" value="@clave" checked="@activos.Contains(clave)" />
+                            </div>
+                            @* ******************************************************************* *@
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="form-group">
+        <input type="submit" value="Save" class="btn btn-primary" />
+    </div>
+</form>
+
+<div>
+    <a asp-controller="Roles" asp-action="Index">Back to List</a>
+</div>

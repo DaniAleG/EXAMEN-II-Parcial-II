@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Linq;
@@ -26,6 +26,7 @@ namespace MoldeMVC_Core.Utilitarios.Roles
             //*******************************************************************************
 
             //********************Creación de usuarios mediante código ********************
+            // Existe un solo SuperAdmin (root) y un solo Administrador (admin)
             var users = new[]
             {
                 new { Username = "root",   Email = "root@hotmail.com",   Password = "123", Roles = new[] { "SuperAdmin" } },
@@ -73,28 +74,35 @@ namespace MoldeMVC_Core.Utilitarios.Roles
             }
             //******************************************************************************
 
-            //********************Permisos predeterminados de cada rol ********************
-            // SuperAdmin no necesita permisos: tiene acceso a todo (ServicioPermisos)
+            //******************** Permisos predeterminados de cada rol (examen actualizado) ********************
+            // root (SuperAdmin) NO tiene permisos de tablas: solo maneja Ver Roles y Registrar
+
+            // El admin es el ÚNICO que hace el CRUD de Clientes, Proveedores y Productos
+            // (también tiene Pedidos e Items para el CRUD de Pedidos de la Sección B)
             await AsignarPermisosSiNoTiene(roleManager, "Administrador", new[]
             {
                 "Clientes.Ver", "Clientes.Crear", "Clientes.Actualizar", "Clientes.Eliminar",
-                "Productos.Ver", "Productos.Crear", "Productos.Actualizar", "Productos.Eliminar"
+                "Proveedores.Ver", "Proveedores.Crear", "Proveedores.Actualizar", "Proveedores.Eliminar",
+                "Productos.Ver", "Productos.Crear", "Productos.Actualizar", "Productos.Eliminar",
+                "Pedidos.Ver", "Pedidos.Crear", "Pedidos.Actualizar", "Pedidos.Eliminar",
+                "PedidosItems.Ver", "PedidosItems.Crear", "PedidosItems.Actualizar", "PedidosItems.Eliminar"
             });
 
-            // El agente (Proveedor) SOLO manipula la tabla PROVEEDOR
+            // El rol Proveedor SOLO LISTA Proveedor y Productos
             await AsignarPermisosSiNoTiene(roleManager, "Proveedor", new[]
             {
-                "Proveedores.Ver", "Proveedores.Crear", "Proveedores.Actualizar", "Proveedores.Eliminar"
-            });
-
-            // El Cliente SOLO manipula Pedidos y PedidosItems, y puede listar Productos
-            await AsignarPermisosSiNoTiene(roleManager, "Cliente", new[]
-            {
-                "Pedidos.Ver", "Pedidos.Crear", "Pedidos.Actualizar", "Pedidos.Eliminar",
-                "PedidosItems.Ver", "PedidosItems.Crear", "PedidosItems.Actualizar", "PedidosItems.Eliminar",
+                "Proveedores.Ver",
                 "Productos.Ver"
             });
-            //**********************************************************************************
+
+            // El rol Cliente SOLO LISTA Pedidos, PedidosItems y Productos
+            await AsignarPermisosSiNoTiene(roleManager, "Cliente", new[]
+            {
+                "Pedidos.Ver",
+                "PedidosItems.Ver",
+                "Productos.Ver"
+            });
+            //***************************************************************************************************
         }
 
         // Solo siembra los permisos si el rol aún no tiene ninguno,

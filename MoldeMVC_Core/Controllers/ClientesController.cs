@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MoldeMVC_Core.Data;
@@ -13,16 +14,25 @@ namespace MoldeMVC_Core.Controllers
         private readonly TiendaMvcNetCoreContext _context;
         private readonly ILogger<ClientesController> _logger;
 
-        public ClientesController(TiendaMvcNetCoreContext context, ILogger<ClientesController> logger)
+        //******************** UserManager para mostrar el usuario ligado a cada cliente ********************
+        private readonly UserManager<IdentityUser> _userManager;
+        //*******************************************************************************************
+
+        public ClientesController(TiendaMvcNetCoreContext context, ILogger<ClientesController> logger, UserManager<IdentityUser> userManager)
         {
             _context = context;
             _logger = logger;
+            _userManager = userManager;
         }
 
         // GET: Clientes
         [AutorizarPermiso("Clientes", "Ver")]
         public async Task<IActionResult> Index()
         {
+            //******************** Nombre de usuario de cada cliente (Id_Identity -> UserName) ********************
+            ViewBag.Usuarios = await _userManager.Users.ToDictionaryAsync(u => u.Id, u => u.UserName ?? "");
+            //*****************************************************************************************************
+
             return View(await _context.Clientes.ToListAsync());
         }
 
@@ -55,7 +65,7 @@ namespace MoldeMVC_Core.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [AutorizarPermiso("Clientes", "Crear")]
-        public async Task<IActionResult> Create([Bind("ClienteId,Nombre,Direccion,Ciudad,Provincia,Telefono,Cedula,Pais,Foto,IdIdentity")] Cliente cliente)
+        public async Task<IActionResult> Create([Bind("ClienteId,Nombre,Direccion,Ciudad,Provincia,Telefono,Cedula,Pais,Foto")] Cliente cliente)
         {
             //******************** Validaciones de entrada ********************
             if (string.IsNullOrWhiteSpace(cliente.Nombre))
@@ -115,12 +125,21 @@ namespace MoldeMVC_Core.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [AutorizarPermiso("Clientes", "Actualizar")]
-        public async Task<IActionResult> Edit(int id, [Bind("ClienteId,Nombre,Direccion,Ciudad,Provincia,Telefono,Cedula,Pais,Foto,IdIdentity")] Cliente cliente)
+        public async Task<IActionResult> Edit(int id, [Bind("ClienteId,Nombre,Direccion,Ciudad,Provincia,Telefono,Cedula,Pais,Foto")] Cliente cliente)
         {
             if (id != cliente.ClienteId)
             {
                 return NotFound();
             }
+
+            //******************** Se conserva el usuario ligado (no viene en el formulario) ********************
+            var original = await _context.Clientes.AsNoTracking().FirstOrDefaultAsync(c => c.ClienteId == id);
+            if (original == null)
+            {
+                return NotFound();
+            }
+            cliente.IdIdentity = original.IdIdentity;
+            //***************************************************************************************************
 
             //******************** Validaciones de entrada ********************
             if (string.IsNullOrWhiteSpace(cliente.Nombre))

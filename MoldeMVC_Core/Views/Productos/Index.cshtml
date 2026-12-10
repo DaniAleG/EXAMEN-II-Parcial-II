@@ -1,0 +1,78 @@
+@model IEnumerable<MoldeMVC_Core.Models.Producto>
+
+@{
+    ViewData["Title"] = "Index";
+}
+
+<h1>Index</h1>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+@if (TempData["Exito"] != null)
+{
+    <div class="alert alert-success">@TempData["Exito"]</div>
+}
+
+@* ******************** Solo el admin puede crear ******************** *@
+@if (User.IsInRole("Administrador"))
+{
+    <p>
+        <a asp-action="Create">Create New</a>
+    </p>
+}
+@* ****************************************************************** *@
+
+<table class="table">
+    <thead>
+        <tr>
+            @* ******************** Solo Nombre, Precio y Stock ******************** *@
+            <th>
+                @Html.DisplayNameFor(model => model.NombreProducto)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Precio)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Stock)
+            </th>
+            @* ********************************************************************* *@
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+@foreach (var item in Model) {
+        <tr>
+            <td>
+                @Html.DisplayFor(modelItem => item.NombreProducto)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.Precio)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.Stock)
+                @* ******************** Aviso de stock cero ******************** *@
+                @if (item.Stock == 0)
+                {
+                    <span class="text-danger">(Sin stock)</span>
+                }
+                @* ************************************************************* *@
+            </td>
+            <td>
+                @* ******************** Edit y Delete solo para el admin ******************** *@
+                @if (User.IsInRole("Administrador"))
+                {
+                    <a asp-action="Edit" asp-route-id="@item.ProductoId">Edit</a> <text>|</text>
+                }
+                <a asp-action="Details" asp-route-id="@item.ProductoId">Details</a>
+                @if (User.IsInRole("Administrador"))
+                {
+                    <text>|</text> <a asp-action="Delete" asp-route-id="@item.ProductoId">Delete</a>
+                }
+                @* ************************************************************************** *@
+            </td>
+        </tr>
+}
+    </tbody>
+</table>

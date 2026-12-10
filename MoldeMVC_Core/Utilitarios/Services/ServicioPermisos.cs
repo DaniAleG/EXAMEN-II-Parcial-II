@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using System.Security.Claims;
 
 namespace MoldeMVC_Core.Utilitarios.Services
@@ -20,8 +20,11 @@ namespace MoldeMVC_Core.Utilitarios.Services
         {
             if (user == null || user.Identity?.IsAuthenticated != true) return false;
 
+            //******************** root ya NO tiene acceso a las tablas ********************
+            // (el examen dice que SOLO admin hace el CRUD de Clientes, Proveedores y Productos)
             // SuperAdmin (root) cuenta con acceso irrestricto
-            if (user.IsInRole("SuperAdmin")) return true;
+            //if (user.IsInRole("SuperAdmin")) return true;
+            //******************************************************************************
 
             var usuario = await _userManager.GetUserAsync(user);
             if (usuario == null) return false;

@@ -1,0 +1,49 @@
+@model Microsoft.AspNetCore.Identity.IdentityRole
+
+@{
+    ViewData["Title"] = "Details";
+    var usuarios = (List<string>)ViewBag.Usuarios;
+    var permisos = (List<string>)ViewBag.Permisos;
+}
+
+<h1>Details</h1>
+
+<div>
+    <h4>Rol</h4>
+    <hr />
+    <dl class="row">
+        <dt class="col-sm-2">Nombre</dt>
+        <dd class="col-sm-10">@Model.Name</dd>
+
+        <dt class="col-sm-2">Usuarios</dt>
+        <dd class="col-sm-10">
+            @if (usuarios.Any())
+            {
+                @string.Join(", ", usuarios)
+            }
+            else
+            {
+                <span>Sin usuarios</span>
+            }
+        </dd>
+
+        <dt class="col-sm-2">Permisos</dt>
+        <dd class="col-sm-10">
+            @if (Model.Name == "SuperAdmin")
+            {
+                <span>Acceso total</span>
+            }
+            else if (permisos.Any())
+            {
+                @string.Join(", ", permisos)
+            }
+            else
+            {
+                <span>Sin permisos</span>
+            }
+        </dd>
+    </dl>
+</div>
+<div>
+    <a asp-action="Index">Back to List</a>
+</div>

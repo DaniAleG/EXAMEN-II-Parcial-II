@@ -1,0 +1,74 @@
+@model IEnumerable<MoldeMVC_Core.Models.PedidosItem>
+
+@{
+    ViewData["Title"] = "Index";
+}
+
+<h1>Index</h1>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+@if (TempData["Exito"] != null)
+{
+    <div class="alert alert-success">@TempData["Exito"]</div>
+}
+
+@* ******************** Solo el admin puede crear ******************** *@
+@if (User.IsInRole("Administrador"))
+{
+    <p>
+        <a asp-action="Create">Create New</a>
+    </p>
+}
+@* ****************************************************************** *@
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>
+                Pedido
+            </th>
+            <th>
+                Producto
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Cantidad)
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+@foreach (var item in Model) {
+        <tr>
+            <td>
+                @Html.DisplayFor(modelItem => item.Pedido.PedidoId)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.Producto.NombreProducto)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.Cantidad)
+            </td>
+            <td>
+                @* ******************** Edit y Delete solo para el admin ******************** *@
+                @if (User.IsInRole("Administrador"))
+                {
+                    <a asp-action="Edit" asp-route-id="@item.PedidoItemId">Edit</a> <text>|</text>
+                }
+                <a asp-action="Details" asp-route-id="@item.PedidoItemId">Details</a>
+                @if (User.IsInRole("Administrador"))
+                {
+                    <text>|</text> <a asp-action="Delete" asp-route-id="@item.PedidoItemId">Delete</a>
+                }
+                @* ************************************************************************** *@
+            </td>
+        </tr>
+}
+    </tbody>
+</table>
+
+<div>
+    <a asp-controller="Pedidos" asp-action="Index">Volver a Pedidos</a>
+</div>

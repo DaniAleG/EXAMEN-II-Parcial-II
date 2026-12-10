@@ -1,0 +1,67 @@
+@model IEnumerable<MoldeMVC_Core.Models.Pedido>
+
+@{
+    ViewData["Title"] = "Index";
+}
+
+<h1>Index</h1>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+@if (TempData["Exito"] != null)
+{
+    <div class="alert alert-success">@TempData["Exito"]</div>
+}
+
+<p>
+    @* ******************** Solo el admin puede crear ******************** *@
+    @if (User.IsInRole("Administrador"))
+    {
+        <a asp-action="Create">Create New</a> <text>|</text>
+    }
+    @* ****************************************************************** *@
+    @* ******************** Acceso a los items de los pedidos ******************** *@
+    <a asp-controller="PedidosItems" asp-action="Index">Items de los pedidos</a>
+    @* *************************************************************************** *@
+</p>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>
+                @Html.DisplayNameFor(model => model.FechaPedido)
+            </th>
+            <th>
+                Cliente
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+@foreach (var item in Model) {
+        <tr>
+            <td>
+                @Html.DisplayFor(modelItem => item.FechaPedido)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.Cliente.Nombre)
+            </td>
+            <td>
+                @* ******************** Edit y Delete solo para el admin ******************** *@
+                @if (User.IsInRole("Administrador"))
+                {
+                    <a asp-action="Edit" asp-route-id="@item.PedidoId">Edit</a> <text>|</text>
+                }
+                <a asp-action="Details" asp-route-id="@item.PedidoId">Details</a>
+                @if (User.IsInRole("Administrador"))
+                {
+                    <text>|</text> <a asp-action="Delete" asp-route-id="@item.PedidoId">Delete</a>
+                }
+                @* ************************************************************************** *@
+            </td>
+        </tr>
+}
+    </tbody>
+</table>

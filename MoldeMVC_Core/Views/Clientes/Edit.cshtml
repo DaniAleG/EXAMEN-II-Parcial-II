@@ -53,16 +53,7 @@
                 <input asp-for="Foto" class="form-control" />
                 <span asp-validation-for="Foto" class="text-danger"></span>
             </div>
-            <div class="form-group">
-                <label asp-for="IdIdentity" class="control-label"></label>
-                <input asp-for="IdIdentity" class="form-control" />
-                <span asp-validation-for="IdIdentity" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="Pedidos" class="control-label"></label>
-                <input asp-for="Pedidos" class="form-control" />
-                <span asp-validation-for="Pedidos" class="text-danger"></span>
-            </div>
+            @* ******************** IdIdentity y Pedidos ya no se muestran: el usuario ligado se conserva solo ******************** *@
             <div class="form-group">
                 <input type="submit" value="Save" class="btn btn-primary" />
             </div>
