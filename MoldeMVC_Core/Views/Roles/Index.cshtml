@@ -2,11 +2,14 @@
 
 @{
     ViewData["Title"] = "Roles";
-    var esRoot = User.IsInRole("SuperAdmin");
 
-    //******************** Solo estos dos no se editan ni se eliminan ********************
-    var protegidos = new[] { "SuperAdmin", "Administrador" };
-    //************************************************************************************
+    //******************** Roles base: NO se eliminan ********************
+    var rolesBase = new[] { "SuperAdmin", "Administrador", "Proveedor", "Cliente" };
+    //********************************************************************
+
+    //******************** De los roles base solo Administrador se modifica ********************
+    var noEditables = new[] { "SuperAdmin", "Proveedor", "Cliente" };
+    //******************************************************************************************
 
     //******************** Cantidad de usuarios por rol que manda el controlador ********************
     var usuariosPorRol = ViewBag.UsuariosPorRol as Dictionary<string, int> ?? new Dictionary<string, int>();
@@ -24,13 +27,10 @@
     <div class="alert alert-success">@TempData["Exito"]</div>
 }
 
-@* C: CREATE (solo root) *@
-@if (esRoot)
-{
-    <p>
-        <a asp-action="Create">Create New</a>
-    </p>
-}
+@* C: CREATE *@
+<p>
+    <a asp-action="Create">Create New</a>
+</p>
 
 <table class="table">
     <thead>
@@ -52,35 +52,30 @@
                 @* R: READ *@
                 <a asp-action="Details" asp-route-id="@item.Id">Details</a>
 
-                @if (esRoot)
+                @* ******************** U: UPDATE (dashboard de switches) - Administrador y roles nuevos ******************** *@
+                @if (!noEditables.Contains(item.Name))
                 {
-                    @* Permisos ON/OFF *@
-                    <text> | </text><a asp-controller="Permisos" asp-action="Index" asp-route-rolId="@item.Id">Permisos</a>
-
-                    @if (!protegidos.Contains(item.Name))
-                    {
-                        @* U: UPDATE *@
-                        <text> | </text><a asp-action="Edit" asp-route-id="@item.Id">Edit</a>
-
-                        @* ******************** D: DELETE solo si el rol NO tiene usuarios ******************** *@
-                        @if (cantidad == 0)
-                        {
-                            <text> | </text>
-                            <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('¿Seguro de eliminar este rol?');">
-                                <button type="submit" class="btn btn-link p-0 align-baseline">Delete</button>
-                            </form>
-                        }
-                        else
-                        {
-                            <text> | </text><span class="text-muted">En uso</span>
-                        }
-                        @* ************************************************************************************ *@
-                    }
-                    else
-                    {
-                        <text> | </text><span class="text-muted">Rol del sistema</span>
-                    }
+                    <text> | </text><a asp-action="Edit" asp-route-id="@item.Id">Edit</a>
                 }
+                @* ********************************************************************************************************** *@
+
+                @* ******************** D: DELETE - solo roles nuevos y sin usuarios ******************** *@
+                @if (rolesBase.Contains(item.Name))
+                {
+                    <text> | </text><span class="text-muted">Rol del sistema</span>
+                }
+                else if (cantidad == 0)
+                {
+                    <text> | </text>
+                    <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('¿Seguro de eliminar este rol?');">
+                        <button type="submit" class="btn btn-link p-0 align-baseline">Delete</button>
+                    </form>
+                }
+                else
+                {
+                    <text> | </text><span class="text-muted">En uso</span>
+                }
+                @* ************************************************************************************** *@
             </td>
         </tr>
 }
