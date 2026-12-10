@@ -4,6 +4,7 @@
 
 using System;
 using System.ComponentModel.DataAnnotations;
+using System.Linq;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -17,6 +18,10 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
+//******************** Para la lista desplegable de roles ******************
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+//**************************************************************************
 
 namespace MoldeMVC_Core.Areas.Identity.Pages.Account
 {
@@ -30,12 +35,19 @@ namespace MoldeMVC_Core.Areas.Identity.Pages.Account
         private readonly IEmailSender _emailSender;
         private readonly ILogger<ExternalLoginModel> _logger;
 
+        //******************** RoleManager para leer los roles de AspNetRoles ******************
+        private readonly RoleManager<IdentityRole> _roleManager;
+        //**************************************************************************************
+
         public ExternalLoginModel(
             SignInManager<IdentityUser> signInManager,
             UserManager<IdentityUser> userManager,
             IUserStore<IdentityUser> userStore,
             ILogger<ExternalLoginModel> logger,
-            IEmailSender emailSender)
+            IEmailSender emailSender,
+            //******************** Se inyecta el RoleManager ******************
+            RoleManager<IdentityRole> roleManager)
+        //*****************************************************************
         {
             _signInManager = signInManager;
             _userManager = userManager;
@@ -43,6 +55,9 @@ namespace MoldeMVC_Core.Areas.Identity.Pages.Account
             _emailStore = GetEmailStore();
             _logger = logger;
             _emailSender = emailSender;
+            //******************** Se asigna el RoleManager ******************
+            _roleManager = roleManager;
+            //****************************************************************
         }
 
         /// <summary>
@@ -71,6 +86,10 @@ namespace MoldeMVC_Core.Areas.Identity.Pages.Account
         [TempData]
         public string ErrorMessage { get; set; }
 
+        //******************** Lista desplegable de roles (se llena desde AspNetRoles) ******************
+        public SelectList ListaRoles { get; set; }
+        //***********************************************************************************************
+
         /// <summary>
         ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
         ///     directly from your code. This API may change or be removed in future releases.
@@ -84,8 +103,14 @@ namespace MoldeMVC_Core.Areas.Identity.Pages.Account
             [Required]
             [EmailAddress]
             public string Email { get; set; }
+
+            //******************** Rol seleccionado en la lista desplegable ******************
+            [Required(ErrorMessage = "Seleccione un rol.")]
+            [Display(Name = "Rol")]
+            public string Rol { get; set; }
+            //********************************************************************************
         }
-        
+
         public IActionResult OnGet() => RedirectToPage("./Login");
 
         public IActionResult OnPost(string provider, string returnUrl = null)
@@ -134,6 +159,11 @@ namespace MoldeMVC_Core.Areas.Identity.Pages.Account
                         Email = info.Principal.FindFirstValue(ClaimTypes.Email)
                     };
                 }
+
+                //******************** Se cargan los roles para la lista desplegable ******************
+                await CargarRoles();
+                //*************************************************************************************
+
                 return Page();
             }
         }
@@ -149,6 +179,15 @@ namespace MoldeMVC_Core.Areas.Identity.Pages.Account
                 return RedirectToPage("./Login", new { ReturnUrl = returnUrl });
             }
 
+            //******************** Validación del rol ******************
+            // No se acepta SuperAdmin, Administrador ni un rol que no exista en la base
+            if (!string.IsNullOrEmpty(Input.Rol) &&
+                (Input.Rol == "SuperAdmin" || Input.Rol == "Administrador" || !await _roleManager.RoleExistsAsync(Input.Rol)))
+            {
+                ModelState.AddModelError("Input.Rol", "Seleccione un rol válido.");
+            }
+            //**********************************************************
+
             if (ModelState.IsValid)
             {
                 var user = CreateUser();
@@ -163,6 +202,10 @@ namespace MoldeMVC_Core.Areas.Identity.Pages.Account
                     if (result.Succeeded)
                     {
                         _logger.LogInformation("User created an account using {Name} provider.", info.LoginProvider);
+
+                        //******************** Se asigna el rol escogido en la lista desplegable ******************
+                        await _userManager.AddToRoleAsync(user, Input.Rol);
+                        //*****************************************************************************************
 
                         var userId = await _userManager.GetUserIdAsync(user);
                         var code = await _userManager.GenerateEmailConfirmationTokenAsync(user);
@@ -192,10 +235,28 @@ namespace MoldeMVC_Core.Areas.Identity.Pages.Account
                 }
             }
 
+            //******************** Si algo falló se vuelve a cargar la lista de roles ******************
+            await CargarRoles(Input.Rol);
+            //******************************************************************************************
+
             ProviderDisplayName = info.ProviderDisplayName;
             ReturnUrl = returnUrl;
             return Page();
         }
+
+        //******************** Llena la lista con los roles de AspNetRoles (menos SuperAdmin y Administrador) ******************
+        // Quien entra con Microsoft o GitHub no puede elegir un rol de administración
+        private async Task CargarRoles(string seleccionado = null)
+        {
+            var roles = await _roleManager.Roles
+                .Where(r => r.Name != "SuperAdmin" && r.Name != "Administrador")
+                .OrderBy(r => r.Name)
+                .Select(r => r.Name)
+                .ToListAsync();
+
+            ListaRoles = new SelectList(roles, seleccionado);
+        }
+        //**********************************************************************************************************************
 
         private IdentityUser CreateUser()
         {
