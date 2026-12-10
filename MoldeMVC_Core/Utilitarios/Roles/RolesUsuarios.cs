@@ -14,7 +14,7 @@ namespace MoldeMVC_Core.Utilitarios.Roles
             var roleManager = serviceProvider.GetRequiredService<RoleManager<IdentityRole>>();
             var userManager = serviceProvider.GetRequiredService<UserManager<IdentityUser>>();
 
-            //******************** A.1 Creación de roles mediante código ********************
+            //******************** Creación de roles mediante código ********************
             string[] roles = { "SuperAdmin", "Administrador", "Proveedor", "Cliente" };
             foreach (var role in roles)
             {
@@ -25,7 +25,7 @@ namespace MoldeMVC_Core.Utilitarios.Roles
             }
             //*******************************************************************************
 
-            //******************** A.2 Creación de usuarios mediante código ********************
+            //********************Creación de usuarios mediante código ********************
             var users = new[]
             {
                 new { Username = "root",   Email = "root@hotmail.com",   Password = "123", Roles = new[] { "SuperAdmin" } },
@@ -73,7 +73,7 @@ namespace MoldeMVC_Core.Utilitarios.Roles
             }
             //******************************************************************************
 
-            //******************** A.3 Permisos predeterminados de cada rol ********************
+            //********************Permisos predeterminados de cada rol ********************
             // SuperAdmin no necesita permisos: tiene acceso a todo (ServicioPermisos)
             await AsignarPermisosSiNoTiene(roleManager, "Administrador", new[]
             {

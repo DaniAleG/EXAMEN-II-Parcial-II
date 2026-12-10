@@ -61,7 +61,8 @@ namespace MoldeMVC_Core.Areas.Identity.Pages.Account
         public class InputModel
         {
             //******************** Campo para ingresar el nombre de usuario ******************
-            [Required]
+            //******************** Mensaje de validación en español ******************
+            [Required(ErrorMessage = "El usuario es obligatorio.")]
             [Display(Name = "Usuario")]
             public string UserName { get; set; }
             //******************************************************************************
@@ -76,20 +77,33 @@ namespace MoldeMVC_Core.Areas.Identity.Pages.Account
             ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
             ///     directly from your code. This API may change or be removed in future releases.
             /// </summary>
-            [Required]
+            //******************** Mensaje de validación y etiqueta en español ******************
+            [Required(ErrorMessage = "La contraseña es obligatoria.")]
             [DataType(DataType.Password)]
+            [Display(Name = "Contraseña")]
             public string Password { get; set; }
+            //***********************************************************************************
 
             /// <summary>
             ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
             ///     directly from your code. This API may change or be removed in future releases.
             /// </summary>
-            [Display(Name = "Remember me?")]
+            //******************** Etiqueta en español ******************
+            [Display(Name = "Recordarme")]
             public bool RememberMe { get; set; }
+            //***********************************************************
         }
 
-        public async Task OnGetAsync(string returnUrl = null)
+        //******************** Se cambia "Task" por "Task<IActionResult>" para poder redirigir ******************
+        public async Task<IActionResult> OnGetAsync(string returnUrl = null)
         {
+            //******************** Si ya está logueado no se vuelve a mostrar el login ******************
+            if (User.Identity?.IsAuthenticated == true)
+            {
+                return LocalRedirect(Url.Content("~/"));
+            }
+            //*******************************************************************************************
+
             if (!string.IsNullOrEmpty(ErrorMessage))
             {
                 ModelState.AddModelError(string.Empty, ErrorMessage);
@@ -103,6 +117,10 @@ namespace MoldeMVC_Core.Areas.Identity.Pages.Account
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
 
             ReturnUrl = returnUrl;
+
+            //******************** Se muestra la página del login ******************
+            return Page();
+            //**********************************************************************
         }
 
         public async Task<IActionResult> OnPostAsync(string returnUrl = null)
@@ -135,38 +153,55 @@ namespace MoldeMVC_Core.Areas.Identity.Pages.Account
                 //    ModelState.AddModelError(string.Empty, "Invalid login attempt.");
                 //    return Page();
                 //}
-                var user = await _signInManager.UserManager.FindByNameAsync(Input.UserName);
 
-                if (user != null && user.UserName == Input.UserName)
+                //******************** Validación con try/catch al iniciar sesión ******************
+                try
                 {
-                    // This doesn't count login failures towards account lockout
-                    // To enable password failures to trigger account lockout, set lockoutOnFailure: true
-                    var result = await _signInManager.PasswordSignInAsync(Input.UserName, Input.Password, Input.RememberMe, lockoutOnFailure: false);
+                    var user = await _signInManager.UserManager.FindByNameAsync(Input.UserName);
 
-                    if (result.Succeeded)
+                    if (user != null && user.UserName == Input.UserName)
                     {
-                        _logger.LogInformation("User logged in.");
-                        return LocalRedirect(returnUrl);
+                        // This doesn't count login failures towards account lockout
+                        // To enable password failures to trigger account lockout, set lockoutOnFailure: true
+                        var result = await _signInManager.PasswordSignInAsync(Input.UserName, Input.Password, Input.RememberMe, lockoutOnFailure: false);
+
+                        if (result.Succeeded)
+                        {
+                            //******************** Mensaje del log con el nombre del usuario ******************
+                            _logger.LogInformation("El usuario {Usuario} inició sesión.", Input.UserName);
+                            //*********************************************************************************
+                            return LocalRedirect(returnUrl);
+                        }
+
+                        if (result.RequiresTwoFactor)
+                        {
+                            return RedirectToPage("./LoginWith2fa", new { ReturnUrl = returnUrl, RememberMe = Input.RememberMe });
+                        }
+
+                        if (result.IsLockedOut)
+                        {
+                            _logger.LogWarning("User account locked out.");
+                            return RedirectToPage("./Lockout");
+                        }
+                        else
+                        {
+                            //******************** Contraseña incorrecta: mensaje en español ******************
+                            ModelState.AddModelError(string.Empty, "Usuario o contraseña incorrectos.");
+                            //*********************************************************************************
+                            return Page();
+                        }
                     }
 
-                    if (result.RequiresTwoFactor)
-                    {
-                        return RedirectToPage("./LoginWith2fa", new { ReturnUrl = returnUrl, RememberMe = Input.RememberMe });
-                    }
-
-                    if (result.IsLockedOut)
-                    {
-                        _logger.LogWarning("User account locked out.");
-                        return RedirectToPage("./Lockout");
-                    }
-                    else
-                    {
-                        ModelState.AddModelError(string.Empty, "Invalid login attempt.");
-                        return Page();
-                    }
+                    //******************** El usuario no existe: mensaje en español ******************
+                    ModelState.AddModelError(string.Empty, "Usuario o contraseña incorrectos.");
+                    //********************************************************************************
                 }
-                ModelState.AddModelError(string.Empty, "Invalid login attempt.");
-
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Error al iniciar sesión con el usuario {Usuario}.", Input.UserName);
+                    ModelState.AddModelError(string.Empty, "Ocurrió un error al iniciar sesión. Intente nuevamente.");
+                }
+                //**********************************************************************************
             }
 
             // If we got this far, something failed, redisplay form

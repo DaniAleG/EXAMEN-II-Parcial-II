@@ -18,9 +18,16 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
+//******************** Para la lista desplegable de roles ******************
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+//**************************************************************************
 
 namespace MoldeMVC_Core.Areas.Identity.Pages.Account
 {
+    //******************** Solo el admin puede registrar nuevos usuarios ********************
+    [Authorize(Roles = "Administrador")]
+    //***************************************************************************************
     public class RegisterModel : PageModel
     {
         private readonly SignInManager<IdentityUser> _signInManager;
@@ -30,12 +37,19 @@ namespace MoldeMVC_Core.Areas.Identity.Pages.Account
         private readonly ILogger<RegisterModel> _logger;
         private readonly IEmailSender _emailSender;
 
+        //******************** RoleManager para leer los roles de AspNetRoles ******************
+        private readonly RoleManager<IdentityRole> _roleManager;
+        //**************************************************************************************
+
         public RegisterModel(
             UserManager<IdentityUser> userManager,
             IUserStore<IdentityUser> userStore,
             SignInManager<IdentityUser> signInManager,
             ILogger<RegisterModel> logger,
-            IEmailSender emailSender)
+            IEmailSender emailSender,
+            //******************** Se inyecta el RoleManager ******************
+            RoleManager<IdentityRole> roleManager)
+        //*****************************************************************
         {
             _userManager = userManager;
             _userStore = userStore;
@@ -43,6 +57,9 @@ namespace MoldeMVC_Core.Areas.Identity.Pages.Account
             _signInManager = signInManager;
             _logger = logger;
             _emailSender = emailSender;
+            //******************** Se asigna el RoleManager ******************
+            _roleManager = roleManager;
+            //****************************************************************
         }
 
         /// <summary>
@@ -63,6 +80,10 @@ namespace MoldeMVC_Core.Areas.Identity.Pages.Account
         ///     directly from your code. This API may change or be removed in future releases.
         /// </summary>
         public IList<AuthenticationScheme> ExternalLogins { get; set; }
+
+        //******************** Lista desplegable de roles (se llena desde AspNetRoles) ******************
+        public SelectList ListaRoles { get; set; }
+        //***********************************************************************************************
 
         /// <summary>
         ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
@@ -102,6 +123,12 @@ namespace MoldeMVC_Core.Areas.Identity.Pages.Account
             [Display(Name = "Confirm password")]
             [Compare("Password", ErrorMessage = "The password and confirmation password do not match.")]
             public string ConfirmPassword { get; set; }
+
+            //******************** Rol seleccionado en la lista desplegable ******************
+            [Required(ErrorMessage = "Seleccione un rol.")]
+            [Display(Name = "Rol")]
+            public string Rol { get; set; }
+            //********************************************************************************
         }
 
 
@@ -109,56 +136,106 @@ namespace MoldeMVC_Core.Areas.Identity.Pages.Account
         {
             ReturnUrl = returnUrl;
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
+
+            //******************** Se cargan los roles para la lista desplegable ******************
+            await CargarRoles();
+            //*************************************************************************************
         }
 
         public async Task<IActionResult> OnPostAsync(string returnUrl = null)
         {
             returnUrl ??= Url.Content("~/");
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
+
+            //******************** Validación del rol ******************
+            // No se acepta SuperAdmin ni un rol que no exista en la base
+            if (!string.IsNullOrEmpty(Input.Rol) &&
+                (Input.Rol == "SuperAdmin" || !await _roleManager.RoleExistsAsync(Input.Rol)))
+            {
+                ModelState.AddModelError("Input.Rol", "Seleccione un rol válido.");
+            }
+            //**********************************************************
+
             if (ModelState.IsValid)
             {
-                var user = CreateUser();
-
-                //await _userStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
-                await _userStore.SetUserNameAsync(user, Input.UserName, CancellationToken.None);
-                await _emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
-                var result = await _userManager.CreateAsync(user, Input.Password);
-
-                if (result.Succeeded)
+                //******************** Validación con try/catch al registrar ******************
+                try
                 {
-                    _logger.LogInformation("User created a new account with password.");
+                    var user = CreateUser();
 
-                    var userId = await _userManager.GetUserIdAsync(user);
-                    var code = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-                    code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
-                    var callbackUrl = Url.Page(
-                        "/Account/ConfirmEmail",
-                        pageHandler: null,
-                        values: new { area = "Identity", userId = userId, code = code, returnUrl = returnUrl },
-                        protocol: Request.Scheme);
+                    //await _userStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
+                    await _userStore.SetUserNameAsync(user, Input.UserName, CancellationToken.None);
+                    await _emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
+                    var result = await _userManager.CreateAsync(user, Input.Password);
 
-                    await _emailSender.SendEmailAsync(Input.Email, "Confirm your email",
-                        $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
-
-                    if (_userManager.Options.SignIn.RequireConfirmedAccount)
+                    if (result.Succeeded)
                     {
-                        return RedirectToPage("RegisterConfirmation", new { email = Input.Email, returnUrl = returnUrl });
+                        _logger.LogInformation("User created a new account with password.");
+
+                        //******************** Se asigna el rol escogido en la lista desplegable ******************
+                        await _userManager.AddToRoleAsync(user, Input.Rol);
+                        //*****************************************************************************************
+
+                        var userId = await _userManager.GetUserIdAsync(user);
+                        var code = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+                        code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
+                        var callbackUrl = Url.Page(
+                            "/Account/ConfirmEmail",
+                            pageHandler: null,
+                            values: new { area = "Identity", userId = userId, code = code, returnUrl = returnUrl },
+                            protocol: Request.Scheme);
+
+                        await _emailSender.SendEmailAsync(Input.Email, "Confirm your email",
+                            $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
+
+                        //******************** NO se inicia sesión con el usuario nuevo: el admin sigue logueado ******************
+                        //if (_userManager.Options.SignIn.RequireConfirmedAccount)
+                        //{
+                        //    return RedirectToPage("RegisterConfirmation", new { email = Input.Email, returnUrl = returnUrl });
+                        //}
+                        //else
+                        //{
+                        //    await _signInManager.SignInAsync(user, isPersistent: false);
+                        //    return LocalRedirect(returnUrl);
+                        //}
+                        TempData["Exito"] = $"Usuario '{Input.UserName}' registrado correctamente con el rol {Input.Rol}.";
+                        return RedirectToPage();
+                        //*********************************************************************************************************
                     }
-                    else
+                    foreach (var error in result.Errors)
                     {
-                        await _signInManager.SignInAsync(user, isPersistent: false);
-                        return LocalRedirect(returnUrl);
+                        ModelState.AddModelError(string.Empty, error.Description);
                     }
                 }
-                foreach (var error in result.Errors)
+                catch (Exception ex)
                 {
-                    ModelState.AddModelError(string.Empty, error.Description);
+                    _logger.LogError(ex, "Error al registrar el usuario {Usuario}.", Input.UserName);
+                    ModelState.AddModelError(string.Empty, "Ocurrió un error al registrar el usuario.");
                 }
+                //*****************************************************************************
             }
+
+            //******************** Si algo falló se vuelve a cargar la lista de roles ******************
+            await CargarRoles(Input.Rol);
+            //******************************************************************************************
 
             // If we got this far, something failed, redisplay form
             return Page();
         }
+
+        //******************** Llena la lista con los roles de AspNetRoles (menos SuperAdmin) ******************
+        // Como se lee de la base cada vez, un rol nuevo creado en "Ver Roles" aparece automáticamente
+        private async Task CargarRoles(string seleccionado = null)
+        {
+            var roles = await _roleManager.Roles
+                .Where(r => r.Name != "SuperAdmin")
+                .OrderBy(r => r.Name)
+                .Select(r => r.Name)
+                .ToListAsync();
+
+            ListaRoles = new SelectList(roles, seleccionado);
+        }
+        //******************************************************************************************************
 
         private IdentityUser CreateUser()
         {
